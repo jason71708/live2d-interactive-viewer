@@ -1,0 +1,635 @@
+<!doctype html>
+<html>
+
+<head>
+  <meta charset="utf-8" />
+  <title>Live2D Interactive Viewer</title>
+  <style>
+    html {
+      color-scheme: light dark;
+    }
+
+    body {
+      font-family: system-ui;
+      font-size: 1.25rem;
+      line-height: 1.5;
+    }
+
+    img,
+    svg,
+    video {
+      max-width: 100%;
+      display: block;
+    }
+
+    main {
+      max-width: min(70ch, 100% - 4rem);
+      margin-inline: auto;
+    }
+
+    canvas {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      cursor: pointer;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #f0f0f0;
+      flex-direction: column;
+    }
+
+    .controls {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      max-width: 300px;
+      max-height: 80vh;
+      overflow-y: auto;
+      z-index: 1000;
+    }
+
+    .controls h3 {
+      margin: 0 0 15px 0;
+      font-size: 18px;
+      color: #333;
+      border-bottom: 2px solid #667eea;
+      padding-bottom: 8px;
+    }
+
+    .controls h4 {
+      margin: 15px 0 8px 0;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .button-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+
+    .controls button {
+      padding: 8px 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .controls button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .controls button:active {
+      transform: translateY(0);
+    }
+
+    .toggle-controls {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      background: rgba(255, 255, 255, 0.95);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      color: #333;
+      z-index: 1001;
+    }
+
+    .info {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      z-index: 1000;
+    }
+  </style>
+</head>
+
+<body>
+  <canvas class="main" id="canvas"></canvas>
+
+  <button class="toggle-controls" onclick="toggleControls()">Toggle Controls</button>
+
+  <div class="controls" id="controls">
+    <h3>🎭 IceGirl Controls</h3>
+
+    <h4>😊 Expressions (F1-F11)</h4>
+    <div class="button-group">
+      <button onclick="setExpression('←歪嘴')">😏 Smirk Left (F1)</button>
+      <button onclick="setExpression('歪嘴→')">😏 Smirk Right (F2)</button>
+      <button onclick="setExpression('脸红')">😊 Blush (F3)</button>
+      <button onclick="setExpression('惊讶')">😲 Surprised (F4)</button>
+      <button onclick="setExpression('脸黑')">😠 Black Face (F5)</button>
+      <button onclick="setExpression('疑惑')">❓ Question (F6)</button>
+      <button onclick="setExpression('生气')">😡 Angry (F7)</button>
+      <button onclick="setExpression('爱心眼')">😍 Love Eyes (F8)</button>
+      <button onclick="setExpression('星星眼')">🤩 Star Eyes (F9)</button>
+      <button onclick="setExpression('金钱眼')">🤑 Money Eyes (F10)</button>
+      <button onclick="setExpression('白眼')">🙄 Blank Stare (F11)</button>
+    </div>
+
+    <h4>✨ Hairstyles & Accessories (1-5)</h4>
+    <div class="button-group">
+      <button onclick="setExpression('马尾')">💇 Ponytail (1)</button>
+      <button onclick="setExpression('披发')">💇‍♀️ Loose Hair (Ctrl+1)</button>
+      <button onclick="setExpression('王冠')">👑 Crown (2)</button>
+      <button onclick="setExpression('翅膀')">🪽 Ice Wings (3)</button>
+      <button onclick="setExpression('舌头')">👅 Tongue Out (4)</button>
+      <button onclick="setExpression('猫耳')">🐱 Cat Ears (5)</button>
+    </div>
+
+    <h4>🎬 Motions & Special (6-0)</h4>
+    <div class="button-group">
+      <button onclick="playMotion('HuiShou')">👋 Wave (6)</button>
+      <button onclick="playMotion('MeiYan')">😉 Wink (7)</button>
+      <button onclick="setExpression('流泪')">😢 Tears (8)</button>
+      <button onclick="setExpression('手柄')">😳 Embarrassed (Ctrl+9)</button>
+      <button onclick="setExpression('直播套装')">📺 Stream Set (Ctrl+0)</button>
+      <button onclick="playMotion('DaiJi')">🧍 Idle</button>
+    </div>
+
+    <h4>🎛️ Model Controls</h4>
+    <div class="button-group">
+      <button onclick="clearExpression()">🔄 Reset (R)</button>
+      <button onclick="randomExpression()">🎲 Random (Space)</button>
+      <button onclick="toggleMouseTracking()">👁️ Mouse Track</button>
+      <button onclick="scaleModel(1.2)">🔍 Zoom In</button>
+      <button onclick="scaleModel(0.8)">🔎 Zoom Out</button>
+      <button onclick="resetModel()">↺ Reset All</button>
+    </div>
+
+    <div
+      style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 6px; font-size: 11px; color: #666;">
+      <strong>💡 Tips:</strong><br>
+      • F1-F11: Quick expressions<br>
+      • 1-8: Simple shortcuts<br>
+      • Ctrl+0-9: VTube style<br>
+      • Space: Random fun!<br>
+      • H: Hide this panel
+    </div>
+  </div>
+
+  <div class="info" id="info">
+    Click model or use buttons to trigger animations
+  </div>
+
+  <script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/dylanNew/live2d/webgl/Live2D/lib/live2d.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pixi.js@6.5.2/dist/browser/pixi.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display/dist/index.min.js"></script>
+
+  <script>
+    let model;
+    let app;
+    let mouseTrackingEnabled = true;
+    let currentScale = 1;
+    const modelPath = './models/IceGirl_Live2d/IceGIrl Live2D/';
+
+    // All available expressions (from VTube Studio config)
+    const expressions = [
+      '←歪嘴', '歪嘴→', '脸红', '惊讶', '脸黑', '疑惑', '生气',
+      '爱心眼', '星星眼', '金钱眼', '白眼', '流泪', '手柄',
+      '马尾', '披发', '王冠', '翅膀', '舌头', '猫耳', '直播套装'
+    ];
+
+    // Track active expressions for toggling
+    const activeExpressions = new Set();
+    let expressionData = {}; // Store loaded expression data
+
+    (async function main() {
+      // Application
+      app = new PIXI.Application({
+        resizeTo: window,
+        view: document.getElementById('canvas'),
+        backgroundAlpha: 0
+      });
+
+      console.log('Loading model...');
+      showInfo('Loading model...');
+
+      try {
+        model = await PIXI.live2d.Live2DModel.from(modelPath + 'IceGirl.model3.json');
+
+        console.log('Model loaded!', model);
+        showInfo('Model loaded! Click or use controls');
+
+        // Scale and position the model to fit canvas
+        const scale = Math.min(
+          app.screen.width / model.width,
+          app.screen.height / model.height
+        ) * 0.6; // 0.6 for better fit
+
+        currentScale = scale;
+        model.scale.set(scale, scale);
+
+        // Center the model
+        model.x = app.screen.width / 2;
+        model.y = app.screen.height / 2;
+        model.anchor.set(0.5, 0.5);
+
+        app.stage.addChild(model);
+
+        // Make model interactive
+        model.interactive = true;
+        model.buttonMode = true;
+
+        // Click to trigger random animation
+        model.on('pointerdown', () => {
+          randomExpression();
+        });
+
+        // Mouse tracking
+        window.addEventListener('mousemove', (e) => {
+          if (!mouseTrackingEnabled || !model.internalModel) return;
+
+          const tx = (e.clientX / window.innerWidth - 0.5) * 2;
+          const ty = (e.clientY / window.innerHeight - 0.5) * -2;
+
+          try {
+            model.internalModel.coreModel?.setParameterValueById('ParamAngleX', tx * 30);
+            model.internalModel.coreModel?.setParameterValueById('ParamAngleY', ty * 10);
+            model.internalModel.coreModel?.setParameterValueById('ParamBodyAngleX', tx * 10);
+          } catch (e) {
+            // Parameter might not exist
+          }
+        });
+
+        // Window resize handler
+        window.addEventListener('resize', () => {
+          model.x = app.screen.width / 2;
+          model.y = app.screen.height / 2;
+        });
+
+        // Keyboard shortcuts
+        setupKeyboardShortcuts();
+
+      } catch (error) {
+        console.error('Failed to load model:', error);
+        showInfo('Failed to load model - check console');
+
+        const text = new PIXI.Text('Failed to load model\nCheck console for details', {
+          fontSize: 24,
+          fill: 0xff0000,
+          align: 'center'
+        });
+        text.anchor.set(0.5);
+        text.x = app.screen.width / 2;
+        text.y = app.screen.height / 2;
+        app.stage.addChild(text);
+      }
+    })();
+
+    // Set expression (loads .exp3.json file) with toggle support
+    async function setExpression(name) {
+      if (!model) return;
+
+      try {
+        // Check if expression is already active (toggle off)
+        if (activeExpressions.has(name)) {
+          console.log('Toggling OFF expression:', name);
+          showInfo(`⭕ Removing ${name}`);
+
+          // Remove from active set
+          activeExpressions.delete(name);
+
+          // Reset parameters to default (0)
+          if (expressionData[name]?.Parameters) {
+            expressionData[name].Parameters.forEach(param => {
+              try {
+                model.internalModel.coreModel?.setParameterValueById(param.Id, 0);
+              } catch (e) {
+                console.warn(`Parameter ${param.Id} not found`);
+              }
+            });
+          }
+
+          // Update button state
+          updateButtonStates();
+          return;
+        }
+
+        console.log('Toggling ON expression:', name);
+        showInfo(`Setting expression: ${name}`);
+
+        // Load expression file if not cached
+        if (!expressionData[name]) {
+          const response = await fetch(`${modelPath}${name}.exp3.json`);
+          expressionData[name] = await response.json();
+        }
+
+        const expData = expressionData[name];
+
+        // Apply expression parameters
+        if (expData.Parameters) {
+          expData.Parameters.forEach(param => {
+            try {
+              model.internalModel.coreModel?.setParameterValueById(
+                param.Id,
+                param.Value
+              );
+            } catch (e) {
+              console.warn(`Parameter ${param.Id} not found`);
+            }
+          });
+        }
+
+        // Mark as active
+        activeExpressions.add(name);
+
+        showInfo(`✨ ${name}`);
+        console.log('Active expressions:', Array.from(activeExpressions));
+
+        // Update button state
+        updateButtonStates();
+      } catch (error) {
+        console.error('Failed to set expression:', error);
+        showInfo('Expression not found');
+      }
+    }
+
+    // Play motion animation (.motion3.json file)
+    async function playMotion(name) {
+      if (!model?.internalModel) return;
+
+      try {
+        showInfo(`Playing motion: ${name}`);
+        console.log('Playing motion:', name);
+
+        // Map motion names to motion groups defined in model3.json
+        const motionMap = {
+          'DaiJi': 'Idle',
+          'HuiShou': 'Wave',
+          'MeiYan': 'Wink'
+        };
+
+        const motionGroup = motionMap[name];
+
+        if (motionGroup && model.internalModel.motionManager) {
+          // Use pixi-live2d-display's motion method
+          // This will play the motion defined in model3.json
+          console.log(`Starting motion group: ${motionGroup}`);
+
+          // Start motion using the motion manager
+          model.internalModel.motionManager.startMotion(motionGroup, 0);
+
+          showInfo(`🎬 ${name} playing!`);
+          console.log('Motion started successfully');
+        } else {
+          console.warn(`Motion ${name} not mapped or motion manager not available`);
+          showInfo(`⚠️ Motion ${name} not configured`);
+        }
+
+      } catch (error) {
+        console.error('Failed to play motion:', error);
+        showInfo(`❌ Motion error: ${error.message}`);
+      }
+    }
+
+    // Update button states to show active expressions
+    function updateButtonStates() {
+      // Update all expression buttons
+      document.querySelectorAll('.button-group button').forEach(btn => {
+        const onclick = btn.getAttribute('onclick');
+        if (onclick?.includes('setExpression')) {
+          // Extract expression name from onclick
+          const match = onclick.match(/setExpression\('([^']+)'\)/);
+          if (match) {
+            const expName = match[1];
+            if (activeExpressions.has(expName)) {
+              btn.style.background = 'linear-gradient(135deg, #00c9ff 0%, #92fe9d 100%)';
+              btn.style.fontWeight = 'bold';
+            } else {
+              btn.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+              btn.style.fontWeight = 'normal';
+            }
+          }
+        }
+      });
+    }
+
+    // Clear all expressions (reset to default)
+    function clearExpression() {
+      if (!model) return;
+
+      try {
+        console.log('Clearing all expressions');
+
+        // Reset all active expression parameters
+        activeExpressions.forEach(name => {
+          if (expressionData[name]?.Parameters) {
+            expressionData[name].Parameters.forEach(param => {
+              try {
+                model.internalModel.coreModel?.setParameterValueById(param.Id, 0);
+              } catch (e) {
+                // Parameter might not exist
+              }
+            });
+          }
+        });
+
+        // Reset common parameters as fallback
+        const resetParams = [
+          'ParamMouthForm', 'ParamEyeLOpen', 'ParamEyeROpen',
+          'ParamBrowLY', 'ParamBrowRY', 'ParamMouthOpenY'
+        ];
+
+        resetParams.forEach(param => {
+          try {
+            model.internalModel.coreModel?.setParameterValueById(param, 0);
+          } catch (e) {
+            // Parameter might not exist
+          }
+        });
+
+        // Clear active expressions
+        activeExpressions.clear();
+        updateButtonStates();
+
+        showInfo('Reset all expressions');
+        console.log('All expressions cleared');
+      } catch (error) {
+        console.error('Failed to clear expression:', error);
+      }
+    }
+
+    // Random expression
+    function randomExpression() {
+      const randomExp = expressions[Math.floor(Math.random() * expressions.length)];
+      setExpression(randomExp);
+    }
+
+    // Toggle mouse tracking
+    function toggleMouseTracking() {
+      mouseTrackingEnabled = !mouseTrackingEnabled;
+      showInfo(`Mouse tracking: ${mouseTrackingEnabled ? 'ON' : 'OFF'}`);
+    }
+
+    // Scale model
+    function scaleModel(factor) {
+      if (!model) return;
+      currentScale *= factor;
+      model.scale.set(currentScale, currentScale);
+      showInfo(`Scale: ${(currentScale * 100).toFixed(0)}%`);
+    }
+
+    // Reset model position and scale
+    function resetModel() {
+      if (!model) return;
+
+      const scale = Math.min(
+        app.screen.width / model.width,
+        app.screen.height / model.height
+      ) * 0.6;
+
+      currentScale = scale;
+      model.scale.set(scale, scale);
+      model.x = app.screen.width / 2;
+      model.y = app.screen.height / 2;
+      clearExpression();
+      showInfo('Reset model');
+    }
+
+    // Toggle controls panel
+    function toggleControls() {
+      const controls = document.getElementById('controls');
+      controls.style.display = controls.style.display === 'none' ? 'block' : 'none';
+    }
+
+    // Show info message
+    function showInfo(message) {
+      const info = document.getElementById('info');
+
+      // Show current message
+      info.innerHTML = message;
+
+      // Add active expressions list if any
+      if (activeExpressions.size > 0) {
+        const activeList = Array.from(activeExpressions).join(', ');
+        info.innerHTML += `<br><small style="opacity: 0.8;">Active: ${activeList}</small>`;
+      }
+    }
+
+    // Keyboard shortcuts (based on VTube Studio configuration)
+    function setupKeyboardShortcuts() {
+      const pressedKeys = new Set();
+
+      document.addEventListener('keydown', (e) => {
+        pressedKeys.add(e.key);
+        const ctrlPressed = pressedKeys.has('Control');
+
+        // F1-F11 for expressions (standard keys)
+        if (e.key === 'F1') { e.preventDefault(); setExpression('←歪嘴'); }
+        else if (e.key === 'F2') { e.preventDefault(); setExpression('歪嘴→'); }
+        else if (e.key === 'F3') { e.preventDefault(); setExpression('脸红'); }
+        else if (e.key === 'F4') { e.preventDefault(); setExpression('惊讶'); }
+        else if (e.key === 'F5') { e.preventDefault(); setExpression('脸黑'); }
+        else if (e.key === 'F6') { e.preventDefault(); setExpression('疑惑'); }
+        else if (e.key === 'F7') { e.preventDefault(); setExpression('生气'); }
+        else if (e.key === 'F8') { e.preventDefault(); setExpression('爱心眼'); }
+        else if (e.key === 'F9') { e.preventDefault(); setExpression('星星眼'); }
+        else if (e.key === 'F10') { e.preventDefault(); setExpression('金钱眼'); }
+        else if (e.key === 'F11') { e.preventDefault(); setExpression('白眼'); }
+
+        // Ctrl + Number keys for accessories and animations (VTube Studio style)
+        else if (ctrlPressed && e.key === '1') { e.preventDefault(); setExpression('披发'); }
+        else if (ctrlPressed && e.key === '2') { e.preventDefault(); setExpression('王冠'); }
+        else if (ctrlPressed && e.key === '3') { e.preventDefault(); setExpression('翅膀'); }
+        else if (ctrlPressed && e.key === '4') { e.preventDefault(); setExpression('舌头'); }
+        else if (ctrlPressed && e.key === '5') { e.preventDefault(); setExpression('猫耳'); }
+        else if (ctrlPressed && e.key === '6') { e.preventDefault(); playMotion('HuiShou'); }
+        else if (ctrlPressed && e.key === '7') { e.preventDefault(); playMotion('MeiYan'); }
+        else if (ctrlPressed && e.key === '8') { e.preventDefault(); setExpression('流泪'); }
+        else if (ctrlPressed && e.key === '9') { e.preventDefault(); setExpression('手柄'); }
+        else if (ctrlPressed && e.key === '0') { e.preventDefault(); setExpression('直播套装'); }
+
+        // Alternative: Simple number keys (without Ctrl)
+        else if (!ctrlPressed && e.key === '1') setExpression('马尾');
+        else if (!ctrlPressed && e.key === '2') setExpression('王冠');
+        else if (!ctrlPressed && e.key === '3') setExpression('翅膀');
+        else if (!ctrlPressed && e.key === '4') setExpression('舌头');
+        else if (!ctrlPressed && e.key === '5') setExpression('猫耳');
+        else if (!ctrlPressed && e.key === '6') playMotion('HuiShou');
+        else if (!ctrlPressed && e.key === '7') playMotion('MeiYan');
+        else if (!ctrlPressed && e.key === '8') setExpression('流泪');
+
+        // Space for random
+        else if (e.key === ' ') { e.preventDefault(); randomExpression(); }
+        // R for reset
+        else if (e.key === 'r' || e.key === 'R') resetModel();
+        // H to toggle controls
+        else if (e.key === 'h' || e.key === 'H') toggleControls();
+      });
+
+      document.addEventListener('keyup', (e) => {
+        pressedKeys.delete(e.key);
+      });
+
+      console.log('🎮 Keyboard shortcuts enabled:');
+      console.log('');
+      console.log('📋 Expressions (F-keys):');
+      console.log('  F1:  Smirk Left (←歪嘴)');
+      console.log('  F2:  Smirk Right (歪嘴→)');
+      console.log('  F3:  Blush (脸红)');
+      console.log('  F4:  Surprised (惊讶)');
+      console.log('  F5:  Black Face (脸黑)');
+      console.log('  F6:  Question (疑惑)');
+      console.log('  F7:  Angry (生气)');
+      console.log('  F8:  Love Eyes (爱心眼)');
+      console.log('  F9:  Star Eyes (星星眼)');
+      console.log('  F10: Money Eyes (金钱眼)');
+      console.log('  F11: Blank Stare (白眼)');
+      console.log('');
+      console.log('🎨 Accessories (Number keys):');
+      console.log('  1: Ponytail/Loose Hair');
+      console.log('  2: Crown');
+      console.log('  3: Ice Wings');
+      console.log('  4: Tongue Out');
+      console.log('  5: Cat Ears');
+      console.log('');
+      console.log('🎬 Animations:');
+      console.log('  6: Wave (HuiShou)');
+      console.log('  7: Wink (MeiYan)');
+      console.log('  8: Tears');
+      console.log('');
+      console.log('🎮 VTube Studio Style (Ctrl + Number):');
+      console.log('  Ctrl+1: Loose Hair');
+      console.log('  Ctrl+2: Crown');
+      console.log('  Ctrl+3: Wings');
+      console.log('  Ctrl+4: Tongue');
+      console.log('  Ctrl+5: Cat Ears');
+      console.log('  Ctrl+6: Wave Animation');
+      console.log('  Ctrl+7: Wink Animation');
+      console.log('  Ctrl+8: Tears');
+      console.log('  Ctrl+9: Embarrassed');
+      console.log('  Ctrl+0: Stream Set');
+      console.log('');
+      console.log('⚙️  Controls:');
+      console.log('  Space: Random Expression');
+      console.log('  R: Reset Model');
+      console.log('  H: Toggle Controls Panel');
+    }
+  </script>
+</body>
+
+</html>
